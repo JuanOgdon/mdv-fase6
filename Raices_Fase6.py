@@ -39,7 +39,7 @@ def _():
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # Fase 6: raíces, modos y respuestas (para jugar)
+    # Fase 6: raíces, modos y respuestas
 
     Todo sale del **mismo modelo del informe** (avión G04, crucero a 7620 m, ráfaga de 20 m/s).
     Los números de colores se **arrastran** con el mouse (izquierda/derecha); con un clic se escribe un valor exacto.
