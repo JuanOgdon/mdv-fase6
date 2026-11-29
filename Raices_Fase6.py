@@ -22,7 +22,52 @@ def _():
     import marimo as mo
     import numpy as np
     from wigglystuff import ObservablePlot as PlotWidget
-    from wigglystuff import TangleLatex
+    from wigglystuff import TangleLatex as _TangleLatexBase
+    import pathlib as _pl
+    import traitlets as _tlx
+    import wigglystuff as _ws
+
+    # TangleLatex con un cartel instantáneo al pasar el mouse: `tips` = {nombre del parámetro, o clave de un
+    # \htmlData{tip=clave}{...} en la fórmula: texto HTML}. Envuelve el render original de wigglystuff.
+    _src = (_pl.Path(_ws.__file__).parent / "static" / "latex-tangle.js").read_text(encoding="utf8")
+    assert _src.count("export default { render };") == 1
+
+    class TangleLatex(_TangleLatexBase):
+        _esm = _src.replace("export default { render };", r'''
+const __tlRender = render;
+function renderConCarteles({ model, el }) {
+  const fin = __tlRender({ model, el });
+  const est = document.createElement("style");
+  est.textContent = "[data-tip]{cursor:help}";
+  const raiz = el.getRootNode(); (raiz.head || raiz).appendChild(est);
+  const tip = document.createElement("div");
+  tip.style.cssText = "position:fixed;z-index:10000;max-width:360px;padding:7px 10px;border-radius:6px;background:#262a31;color:#f4f4f4;font:12.5px/1.45 system-ui,sans-serif;pointer-events:none;display:none;box-shadow:0 3px 10px rgba(0,0,0,0.25)";
+  document.body.appendChild(tip);
+  const mover = (ev) => {
+    if (el.querySelector(".is-dragging")) { tip.style.display = "none"; return; }
+    let k = null;
+    for (const n of ev.composedPath()) {
+      if (n === el) break;
+      if (n.dataset) { if (n.dataset.tangleParam) { k = n.dataset.tangleParam; break; } if (n.dataset.tip) { k = n.dataset.tip; break; } }
+    }
+    const t = k ? (model.get("tips") || {})[k] : null;
+    if (!t) { tip.style.display = "none"; return; }
+    tip.innerHTML = t; tip.style.display = "block";
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = ev.clientX + 14, y = ev.clientY + 18;
+    if (x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+    if (y + h > window.innerHeight - 8) y = ev.clientY - h - 12;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  };
+  const salir = () => { tip.style.display = "none"; };
+  el.addEventListener("mousemove", mover);
+  el.addEventListener("mouseleave", salir);
+  el.addEventListener("pointerdown", salir);
+  return () => { tip.remove(); est.remove(); el.removeEventListener("mousemove", mover); if (typeof fin === "function") fin(); };
+}
+export default { render: renderConCarteles };
+''')
+        tips = _tlx.Dict({}).tag(sync=True)
 
     def ObservablePlot(code, variables=None, width=500, height=300, **kw):
         """Como el de wigglystuff, pero dibuja al tamaño pedido (si no, Plot usa 640x400 y el navegador
@@ -70,8 +115,8 @@ def _(TangleLatex, mo):
     una_raiz = mo.ui.anywidget(
         TangleLatex(
             latex=(
-                r"\lambda = \note{sig}{\tangle{sigma}} \pm i\,\note{xi}{\tangle{xi}}"
-                r"\qquad \tau = \tangle{tau}\ \text{s}"
+                r"\htmlData{tip=lam}{\lambda} = \note{sig}{\tangle{sigma}} \pm i\,\note{xi}{\tangle{xi}}"
+                r"\qquad \htmlData{tip=tau}{\tau} = \tangle{tau}\ \text{s}"
             ),
             parameters={
                 "sigma": {"value": -0.3, "min_value": -3, "max_value": 1, "step": 0.02, "digits": 2,
@@ -84,6 +129,12 @@ def _(TangleLatex, mo):
             notes={
                 "sig": "**parte real σ**: negativa decae, positiva crece, cero mantiene la amplitud",
                 "xi": "**parte imaginaria ξ**: frecuencia; con ξ = 0 no oscila",
+            },
+            tips={
+                "lam": "<b>λ = σ ± iξ</b>: una raíz de la ecuación característica, en t/τ. La respuesta es x(t) = x₀·e<sup>σt/τ</sup>·cos(ξt/τ).",
+                "sigma": "<b>σ, parte real</b> (en t/τ): negativa, la respuesta decae; positiva, crece; cero, amplitud constante. Mitad de amplitud: t½ = 0,693·τ/|σ|.",
+                "xi": "<b>ξ, parte imaginaria</b> (en t/τ): la frecuencia de la oscilación. Período T = 2πτ/ξ. Con ξ = 0 no oscila.",
+                "tau": "<b>τ = m/(ρ·S·V)</b>: el tiempo aerodinámico, la escala que pasa t/τ a segundos. En el avión del informe, 4,40 s.",
             },
             theme="light",
         )
@@ -522,14 +573,14 @@ def _(TangleLatex, mo):
         TangleLatex(
             latex=(
                 r"\begin{aligned}"
-                r"C_{m\alpha} &= -\left(71{,}4\% - x_{cg}\right)a_w"
-                r"&\quad C_L &= \frac{2W}{\rho\,\tangle{V}^{2}\,S}\ \ [\text{m/s}]\\[4pt]"
-                r"h &= \frac{2}{\mu}\left(\frac{\tangle{kyy}}{c}\right)^{2}\ [\text{m}]"
-                r"&\quad C_D &= \tangle{CD0} + K\,C_L^{2}\\[4pt]"
-                r"C_{m\dot\theta} &= \tangle{kq}\times\left(-1{,}1\,a_t V_H\eta_t\tfrac{l_t}{c\,\mu}\right)"
-                r"&\quad C_{m\dot\alpha} &= \tangle{ka}\times\left(-a_tV_H\eta_t\tfrac{l_t}{c\,\mu}\tfrac{d\varepsilon}{d\alpha}\right)\\[4pt]"
-                r"X_e &= \tangle{Xe}\ \text{m}"
-                r"&\quad w_g &= \tangle{wg}\ \text{m/s (ráfaga)}"
+                r"\htmlData{tip=sCma}{C_{m\alpha}} &= -\left(\htmlData{tip=sN0}{71{,}4\%} - \htmlData{tip=sxcg}{x_{cg}}\right)\htmlData{tip=saw}{a_w}"
+                r"&\quad \htmlData{tip=sCL}{C_L} &= \frac{2\htmlData{tip=sW}{W}}{\htmlData{tip=srho}{\rho}\,\tangle{V}^{2}\,\htmlData{tip=sS}{S}}\ \ [\text{m/s}]\\[4pt]"
+                r"\htmlData{tip=sh}{h} &= \frac{2}{\htmlData{tip=smu}{\mu}}\left(\frac{\tangle{kyy}}{\htmlData{tip=sc}{c}}\right)^{2}\ [\text{m}]"
+                r"&\quad \htmlData{tip=sCD}{C_D} &= \tangle{CD0} + \htmlData{tip=sK}{K}\,C_L^{2}\\[4pt]"
+                r"\htmlData{tip=sCmq}{C_{m\dot\theta}} &= \tangle{kq}\times\left(-1{,}1\,\htmlData{tip=sat}{a_t} \htmlData{tip=sVH}{V_H}\htmlData{tip=seta}{\eta_t}\tfrac{\htmlData{tip=slt}{l_t}}{c\,\mu}\right)"
+                r"&\quad \htmlData{tip=sCmad}{C_{m\dot\alpha}} &= \tangle{ka}\times\left(-a_tV_H\eta_t\tfrac{l_t}{c\,\mu}\htmlData{tip=sdeda}{\tfrac{d\varepsilon}{d\alpha}}\right)\\[4pt]"
+                r"\htmlData{tip=Xe}{X_e} &= \tangle{Xe}\ \text{m}"
+                r"&\quad \htmlData{tip=wg}{w_g} &= \tangle{wg}\ \text{m/s (ráfaga)}"
                 r"\end{aligned}"
             ),
             parameters={
@@ -540,6 +591,35 @@ def _(TangleLatex, mo):
                 "ka": {"value": 1.0, "min_value": 0, "max_value": 10, "step": 0.1, "digits": 1, "color": _c("#8e44ad", "#c39bd3")},
                 "Xe": {"value": 0.10, "min_value": -0.3, "max_value": 0.5, "step": 0.01, "digits": 2, "color": _c("#a23b78", "#f08bc2")},
                 "wg": {"value": 20, "min_value": 0, "max_value": 30, "step": 1, "digits": 0, "color": _c("#555555", "#bbbbbb")},
+            },
+            tips={
+                "V": "<b>V: velocidad de crucero</b> [m/s], arrastrable. Fija CL de equilibrio, τ y el período del fugoide (Lanchester: T ∝ V). Informe: 128 m/s.",
+                "kyy": "<b>kyy: radio de giro en cabeceo</b> [m], arrastrable. La distancia a la que habría que concentrar toda la masa para tener el mismo Iyy = m·kyy². Entra en h. Informe: 3,64 m.",
+                "CD0": "<b>CD0: resistencia parásita</b> de la polar de Eiffel, arrastrable. Casi solo cambia el amortiguamiento del fugoide. Informe: 0,027.",
+                "kq": "<b>Factor sobre Cmθ̇</b>, arrastrable. 1 = el valor del informe; 0 = sin amortiguamiento en cabeceo. Sirve para ver cuánto amortigua al corto período.",
+                "ka": "<b>Factor sobre Cmα̇</b>, arrastrable. 1 = el valor del informe; 0 = sin retardo del downwash.",
+                "Xe": "<b>Xe: distancia de la charnela al CG del elevador</b> [m], arrastrable (desbalance de masa). Negativo = contrapeso delante de la charnela. Solo cambia mandos libres. Informe: 0,10 m.",
+                "wg": "<b>wg: velocidad vertical de la ráfaga</b> [m/s], arrastrable. Entra como Δα₀ = arctan(wg/V). Solo cambia la amplitud de la respuesta, no su forma ni las raíces.",
+                "sCma": "<b>Cmα</b>: variación del coeficiente de momento respecto del CG con α. Es la rigidez en cabeceo: la estabilidad estática longitudinal a mandos fijos por CLα. Informe: −1,283 1/rad.",
+                "sN0": "<b>N0 = 71,4 % CAM</b>: punto neutro a mandos fijos (Fase 2). Donde Cmα se anula y aparece la divergencia.",
+                "sxcg": "<b>xcg</b>: posición del CG en % de la CAM. Se mueve con el slider del panel lateral. Informe: 40,5 %.",
+                "saw": "<b>aw = CLα</b>: pendiente de sustentación, 4,148 1/rad.",
+                "sCL": "<b>CL</b>: coeficiente de sustentación de equilibrio en crucero. Informe: 0,674.",
+                "sW": "<b>W</b>: peso en crucero, 176 887 N (m = 18 037 kg).",
+                "srho": "<b>ρ</b>: densidad del aire a 7620 m (25 000 ft), 0,5488 kg/m³.",
+                "sS": "<b>S</b>: superficie alar, 58,38 m².",
+                "sh": "<b>h = 2(kyy/c)²/μ</b>: parámetro de inercia en cabeceo, Iyy pasado a unidades de τ. Es la masa del resorte del corto período. Informe: 0,0203.",
+                "smu": "<b>μ = m/(ρ·S·c)</b>: densidad relativa, la masa del avión frente a la del aire de una caja S·c. Informe: 243,7.",
+                "sc": "<b>c</b>: cuerda media aerodinámica, 2,31 m.",
+                "sCD": "<b>CD</b>: coeficiente de resistencia total del avión en el equilibrio. Informe: 0,0453.",
+                "sK": "<b>K = 1/(π·A·e)</b>: factor de la resistencia inducida en la polar, 0,0402.",
+                "sCmq": "<b>Cmθ̇</b>: amortiguamiento en cabeceo en t/τ (= Cmq/2μ): la cola barre aire al rotar. Informe: −0,0701.",
+                "sat": "<b>at</b>: pendiente de sustentación de la cola, 4,018 1/rad.",
+                "sVH": "<b>VH = St·lt/(S·c)</b>: volumen de cola. Cuánto pesa la cola en momentos.",
+                "seta": "<b>ηt = qt/q</b>: rendimiento de cola, presión dinámica en la cola sobre la del ala. Informe: 1.",
+                "slt": "<b>lt</b>: brazo de cola, del CG al centro aerodinámico de la cola. Cambia con el Xcg.",
+                "sCmad": "<b>Cmα̇</b>: amortiguamiento por el retardo del downwash, en t/τ. Informe: −0,0059.",
+                "sdeda": "<b>dε/dα</b>: gradiente de downwash en la cola, 0,0933 (el mismo de la Fase 2).",
             },
             theme="light",
         )
@@ -1304,8 +1384,8 @@ def _(TangleLatex, mo):
     aprox_cp = mo.ui.anywidget(
         TangleLatex(
             latex=(
-                r"\lambda^2 + \Big(\underbrace{\tfrac{4{,}148}{2} - \tfrac{\tangle{Cmq} + \tangle{Cmad}}{\tangle{h}}}_{-2\sigma}\Big)\lambda"
-                r" \;-\; \underbrace{\frac{\note{rig}{\tangle{Cma}} + \tfrac{4{,}148}{2}\,C_{m\dot\theta}}{h}}_{\omega^2} = 0"
+                r"\htmlData{tip=lam}{\lambda}^2 + \Big(\underbrace{\htmlData{tip=cla2}{\tfrac{4{,}148}{2}} - \tfrac{\tangle{Cmq} + \tangle{Cmad}}{\tangle{h}}}_{\htmlData{tip=sig2}{-2\sigma}}\Big)\lambda"
+                r" \;-\; \underbrace{\frac{\note{rig}{\tangle{Cma}} + \tfrac{4{,}148}{2}\,C_{m\dot\theta}}{h}}_{\htmlData{tip=w2}{\omega^2}} = 0"
             ),
             parameters={
                 "Cma": {"value": -1.283, "min_value": -4, "max_value": 0.5, "step": 0.01, "digits": 3, "color": _c("#c0392b", "#ff8a7a")},
@@ -1314,6 +1394,16 @@ def _(TangleLatex, mo):
                 "h": {"display": "symbol", "symbol": "h", "value": 0.0203, "min_value": 0.005, "max_value": 0.08, "step": 0.0005, "digits": 4, "color": _c("#147a68", "#5ed5bd")},
             },
             notes={"rig": "**rigidez** (estabilidad estática): solo mueve la frecuencia"},
+            tips={
+                "lam": "<b>λ</b>: raíz del corto período, en t/τ. Aproximación con u = 0 (ecuaciones Z y M).",
+                "Cma": "<b>Cmα</b>, arrastrable: la rigidez. Solo mueve la frecuencia (ω²), no el amortiguamiento. Informe: −1,283.",
+                "Cmq": "<b>Cmθ̇</b>, arrastrable: amortiguamiento en cabeceo. Está en el término de λ, o sea en σ. Informe: −0,0701.",
+                "Cmad": "<b>Cmα̇</b>, arrastrable: amortiguamiento por el retardo del downwash. Se suma con Cmθ̇. Informe: −0,0059.",
+                "h": "<b>h</b>, arrastrable: inercia en cabeceo. Divide a todo: más inercia, corto período más lento y menos amortiguado. Informe: 0,0203.",
+                "cla2": "<b>CLα/2 = 4,148/2</b>: el amortiguamiento que aporta la sustentación (viene de la ecuación Z).",
+                "sig2": "<b>−2σ</b>: el coeficiente de λ es menos dos veces la parte real. Cuanto más grande, más amortiguado.",
+                "w2": "<b>ωn²</b>: frecuencia natural al cuadrado, en t/τ. Es resorte sobre masa: rigidez sobre inercia.",
+            },
             reveal_all_on_drag=False,
             theme="light",
         )
@@ -1364,12 +1454,20 @@ def _(TangleLatex, mo):
     lanchester = mo.ui.anywidget(
         TangleLatex(
             latex=(
-                r"T \approx \pi\sqrt{2}\,\frac{\tangle{V}}{g}\qquad"
-                r"\zeta \approx \frac{\tangle{CD}}{\sqrt{2}\,C_L}"
+                r"\htmlData{tip=T}{T} \approx \pi\sqrt{2}\,\frac{\tangle{V}}{\htmlData{tip=g}{g}}\qquad"
+                r"\htmlData{tip=z}{\zeta} \approx \frac{\tangle{CD}}{\sqrt{2}\,\htmlData{tip=CL}{C_L}}"
             ),
             parameters={
                 "V": {"value": 128, "min_value": 40, "max_value": 250, "step": 1, "digits": 0, "color": _c("#246bce", "#75a7ff")},
                 "CD": {"value": 0.0453, "min_value": 0.01, "max_value": 0.15, "step": 0.0005, "digits": 4, "color": _c("#b45b1b", "#ffad66")},
+            },
+            tips={
+                "T": "<b>T</b>: período del fugoide. Lanchester: α constante, intercambio de energía cinética y potencial a sustentación casi constante.",
+                "V": "<b>V</b>, arrastrable: velocidad de crucero. El período del fugoide depende solo de ella. Informe: 128 m/s.",
+                "g": "<b>g</b> = 9,81 m/s².",
+                "z": "<b>ζ</b>: amortiguamiento relativo del fugoide.",
+                "CD": "<b>CD</b>, arrastrable: resistencia total en el equilibrio. Con CL fija cuánto se amortigua el fugoide. Informe: 0,0453.",
+                "CL": "<b>CL</b>: sustentación de equilibrio (0,674). Un avión más eficiente (CD/CL menor) tiene un fugoide menos amortiguado.",
             },
             theme="light",
         )
@@ -2444,8 +2542,8 @@ def _(TangleLatex, mo):
         TangleLatex(
             latex=(
                 r"\begin{aligned}"
-                r"C_{h\alpha} &= \tangle{cha}\times10^{-3}\,\tfrac{1}{^\circ} & \quad C_{h\delta} &= \tangle{chd}\times10^{-3}\,\tfrac{1}{^\circ}\\[4pt]"
-                r"X_e &= \tangle{xe}\ \text{m} & \quad I_e &= \tangle{ie}\ \text{kg m}^2"
+                r"\htmlData{tip=cha}{C_{h\alpha}} &= \tangle{cha}\times10^{-3}\,\tfrac{1}{^\circ} & \quad \htmlData{tip=chd}{C_{h\delta}} &= \tangle{chd}\times10^{-3}\,\tfrac{1}{^\circ}\\[4pt]"
+                r"\htmlData{tip=xe}{X_e} &= \tangle{xe}\ \text{m} & \quad \htmlData{tip=ie}{I_e} &= \tangle{ie}\ \text{kg m}^2"
                 r"\end{aligned}"
             ),
             parameters={
@@ -2453,6 +2551,12 @@ def _(TangleLatex, mo):
                 "chd": {"value": -4.84, "min_value": -10, "max_value": -0.2, "step": 0.02, "digits": 2, "color": _c("#246bce", "#75a7ff")},
                 "xe": {"value": 0.10, "min_value": -0.3, "max_value": 0.5, "step": 0.01, "digits": 2, "color": _c("#a23b78", "#f08bc2")},
                 "ie": {"value": 12.0, "min_value": 2, "max_value": 40, "step": 0.5, "digits": 1, "color": _c("#147a68", "#5ed5bd")},
+            },
+            tips={
+                "cha": "<b>Chα</b> [10⁻³ 1/°], arrastrable: tendencia del elevador a flotar cuando cambia α, con δ = 0. Informe: −0,29.",
+                "chd": "<b>Chδ</b> [10⁻³ 1/°], arrastrable: tendencia restauradora, el resorte del elevador. Se cambia con el balanceo aerodinámico. Informe: −4,84.",
+                "xe": "<b>Xe</b> [m], arrastrable: distancia de la charnela al CG del elevador (desbalance de masa). Negativo = contrapeso delante de la charnela. Informe: 0,10 m.",
+                "ie": "<b>Ie</b> [kg·m²], arrastrable: inercia del elevador respecto de la charnela. Junto con Chδ fija el tercer modo. Informe: 12.",
             },
             theme="light",
         )
