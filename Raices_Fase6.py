@@ -542,7 +542,82 @@ def _(xcg_ui):
 
 @app.cell(hide_code=True)
 def _(mo, xcg_ui):
-    mo.sidebar([mo.md("### Xcg de estudio\nMové el CG desde cualquier sección: las raíces se recalculan al instante."), xcg_ui])
+    # Los puntos de derivada (θ̇, δ̇, θ̈) como carácter combinado se ven corridos o casi invisibles en la letra de la página.
+    # Este widget invisible los reemplaza por un punto dibujado, centrado sobre la letra, en toda la página
+    # (texto, tablas, carteles y dibujos SVG), y sigue los cambios cuando algo se redibuja.
+    import anywidget as _aw
+
+    class _Puntos(_aw.AnyWidget):
+        _esm = r'''
+function render({ el }) {
+  el.style.display = "none";
+  const CSS = ".pt1,.pt2{position:relative;display:inline-block}" +
+    ".pt1::after,.pt2::after{content:'';position:absolute;top:-0.08em;width:0.19em;height:0.19em;border-radius:50%;background:currentColor;pointer-events:none}" +
+    ".pt1::after{left:50%;transform:translateX(-50%)}" +
+    ".pt2::after{left:50%;transform:translateX(-95%);box-shadow:0.27em 0 0 currentColor}";
+  const NS = "http://www.w3.org/2000/svg", MARCA = /[^\s][\u0307\u0308]/;
+  const raices = new Set(), observadas = new WeakSet();
+  function estilo(root) {
+    if (root.__ptcss) return; root.__ptcss = true;
+    const st = document.createElement("style"); st.textContent = CSS; (root.head || root).appendChild(st);
+  }
+  function arreglar(nodo) {
+    const par = nodo.parentNode; if (!par || !MARCA.test(nodo.nodeValue)) return;
+    const tag = par.nodeName.toLowerCase();
+    if (["script", "style", "textarea", "title"].includes(tag)) return;
+    if (par.closest && par.closest(".katex, .cm-editor, [contenteditable]")) return;
+    const svg = par.namespaceURI === NS;
+    if (svg && tag !== "text" && tag !== "tspan") return;
+    const frag = document.createDocumentFragment();
+    nodo.nodeValue.split(/([^\s][\u0307\u0308])/).forEach((pz) => {
+      if (!pz) return;
+      const m = pz.match(/^([^\s])([\u0307\u0308])$/);
+      if (!m) { frag.appendChild(document.createTextNode(pz)); return; }
+      const doble = m[2] === "\u0308";
+      if (!svg) { const sp = document.createElement("span"); sp.className = doble ? "pt2" : "pt1"; sp.textContent = m[1]; frag.appendChild(sp); return; }
+      frag.appendChild(document.createTextNode(m[1]));
+      const t1 = document.createElementNS(NS, "tspan");
+      t1.setAttribute("dx", doble ? "-0.62em" : "-0.47em"); t1.setAttribute("dy", "-0.62em"); t1.setAttribute("font-weight", "bold");
+      t1.textContent = doble ? "\u00b7\u00b7" : "\u00b7";
+      const t2 = document.createElementNS(NS, "tspan");
+      t2.setAttribute("dx", doble ? "0.06em" : "0.2em"); t2.setAttribute("dy", "0.62em"); t2.textContent = "\u200b";
+      frag.appendChild(t1); frag.appendChild(t2);
+    });
+    par.replaceChild(frag, nodo);
+  }
+  function recorrer(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), lista = [];
+    while (w.nextNode()) if (MARCA.test(w.currentNode.nodeValue)) lista.push(w.currentNode);
+    lista.forEach(arreglar);
+  }
+  const obs = new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === "characterData") arreglar(m.target);
+      m.addedNodes && m.addedNodes.forEach((n) => { if (n.nodeType === 3) arreglar(n); else if (n.nodeType === 1) recorrer(n); });
+    }
+  });
+  function vigilar(root) {
+    if (observadas.has(root)) return; observadas.add(root); raices.add(root);
+    estilo(root); recorrer(root);
+    obs.observe(root === document ? document.body : root, { childList: true, subtree: true, characterData: true });
+  }
+  function buscarSombras() {
+    vigilar(document);
+    const pila = [document];
+    while (pila.length) {
+      const r = pila.pop();
+      r.querySelectorAll("*").forEach((e) => { if (e.shadowRoot) { vigilar(e.shadowRoot); pila.push(e.shadowRoot); } });
+    }
+  }
+  buscarSombras();
+  const id = setInterval(buscarSombras, 2500);
+  return () => { clearInterval(id); obs.disconnect(); };
+}
+export default { render };
+'''
+
+    mo.sidebar([mo.md("### Xcg de estudio\nMové el CG desde cualquier sección: las raíces se recalculan al instante."),
+                xcg_ui, mo.ui.anywidget(_Puntos())])
     return
 
 
@@ -1641,6 +1716,23 @@ const XS = Array.from({ length: 24 }, (_, i) => 0.03 + 0.94 * i / 23);
 // ---------------- escenas ----------------
 // cada escena: dibujo(t, d, p) → svg; cadena(d, p) → html. t en segundos; ω = 2π/4
 const W = 2 * Math.PI / 4;
+
+// h1: movimiento vertical de la charnela por tramos de aceleración constante (sube, se detiene, baja, se detiene).
+// El elevador responde a la ACELERACIÓN (no a la velocidad), con un pequeño retardo para que se vea natural.
+const H1 = (() => {
+  // media vuelta hacia arriba (quieto, acelera, velocidad constante, frena) y la bajada como espejo exacto
+  const seg = [[0.6, 0], [0.7, 1], [0.9, 0], [0.7, -1]];
+  const dt = 1 / 120, Tm = seg.reduce((s, q) => s + q[0], 0), y = [], v = [], a = [], de = [];
+  let yy = 0, vv = 0, dd = 0;
+  for (let t = 0; t < Tm; t += dt) {
+    let acc = 0, s0 = 0; for (const [du, ac] of seg) { if (t < s0 + du) { acc = ac; break; } s0 += du; }
+    const v0 = vv; vv += acc * dt; yy += 0.5 * (v0 + vv) * dt; dd += (acc - dd) * dt / 0.12;
+    y.push(yy); v.push(vv); a.push(acc); de.push(dd);
+  }
+  const ymax = yy, n = y.length;
+  for (let k = 0; k < n; k++) { y.push(ymax - y[k]); v.push(-v[k]); a.push(-a[k]); de.push(-de[k]); }
+  return { T: 2 * n * dt, dt, y, v, a, de, ymax };
+})();
 const ESC = {
   Cma: { def: "Cmα es la variación del <b>coeficiente de momento de cabeceo respecto del CG</b> con el ángulo de ataque. Representa la <b>estabilidad estática longitudinal a mandos fijos</b>: es la ecuación de estabilidad multiplicada por la pendiente de sustentación, Cmα = CLα·(∂Cm/∂CL)fijos = −CLα·(N0 − Xcg). Tiene que ser negativa para que el avión sea estáticamente estable y se anula en el punto neutro. En la dinámica es la <b>rigidez</b> del movimiento de cabeceo.", g: "Rigidez y control", n: "Cmα", tit: "Cmα: la rigidez (el resorte en cabeceo)",
     causa: "Sube α con el CG fijo (el avión se clava un poco más contra el viento).",
@@ -1867,16 +1959,39 @@ const ESC = {
       ["Qué hace", "Se opone siempre a la velocidad de giro del elevador: es su amortiguador. Por eso el tercer modo, aunque rápido, está bien amortiguado"]]; } },
 
   h1: { def: "h1 es el término <b>inercial</b> que acopla la aceleración de la charnela con el elevador. Como el <b>CG del elevador está a una distancia Xe detrás de la charnela</b> (desbalance de masa), cuando la charnela acelera junto con el avión la masa del elevador se queda atrás y genera un momento de charnela de inercia: h1 = 2μe·Xe/(μ·c), con μe = me/(ρ·Se·ce). Explica que el elevador se mueva al principio al revés de lo que indica la aerodinámica. Se anula con <b>balanceo de masa</b> (contrapeso delante de la charnela, Xe = 0).", g: "Inerciales del elevador", n: "h1", tit: "h1: la charnela acelera hacia arriba y la masa del elevador se queda atrás",
-    causa: "El avión acelera hacia arriba (cambia α, la trayectoria se curva): la charnela acelera con él.",
+    causa: "La charnela acelera junto con el avión (cuando cambia α, la trayectoria se curva). Mirá qué pasa al arrancar, a velocidad constante y al frenar.",
     dibujo(t, d, p) {
-      const a = Math.sin(W * t), y = 175 + 30 * Math.sin(W * t), de = 10 * a * Math.sign(p.Xe || 1);
+      const i = Math.floor(((t % H1.T) + H1.T) % H1.T / H1.dt) % H1.y.length;
+      const a = H1.a[i], v = H1.v[i], sg = Math.sign(p.Xe || 1);
+      const yb = 250, ya = 140, y = yb - (yb - ya) * H1.y[i] / H1.ymax;
+      const de = 14 * H1.de[i] * sg;                                  // borde de fuga abajo (> 0) si acelera hacia arriba
+      let o = `<line x1="150" y1="${yb}" x2="720" y2="${yb}" stroke="#c9ced4" stroke-dasharray="4,4"/>` +
+        `<line x1="150" y1="${ya}" x2="720" y2="${ya}" stroke="#c9ced4" stroke-dasharray="4,4"/>` +
+        txt(725, yb + 4, "abajo", { fs: 10.5, col: "#888" }) + txt(725, ya + 4, "arriba", { fs: 10.5, col: "#888" });
+      // perfil fantasma sin deflexión, para comparar
+      const pf0 = perfil(330, y, 440, 0, 0, 0.62, 0.12);
+      o += `<g opacity="0.35">${pf0.o.replace(/fill="#fbe3d6"/, 'fill="none"').replace(/fill="#dfe6ee"/, 'fill="none"')}</g>`;
       const pf = perfil(330, y, 440, 0, de, 0.62, 0.12);
-      let o = pf.o + flecha(pf.hinge[0], pf.hinge[1], pf.hinge[0], pf.hinge[1] - 40 * a, CO.vel, 2.4) + txt(pf.hinge[0] - 8, pf.hinge[1] - 40 * a - 4, "aceleración de la charnela", { fs: 11, col: CO.vel, anc: "end" });
-      const xg = 0.62 + 0.38 * Math.max(-0.2, Math.min(0.9, (p.Xe / 0.45) * 0.6));
-      const { p: g } = pf.pto(xg);
-      o += `<circle cx="${g[0]}" cy="${g[1]}" r="6" fill="${CO.iner}"/>` + flecha(g[0], g[1], g[0], g[1] + 40 * a, CO.iner, 2.4) + txt(g[0] + 8, g[1] + 40 * a, "−me·a (inercia)", { fs: 11, col: CO.iner });
-      o += txt(70, 24, `CG del elevador a Xe = ${f3(p.Xe, 2)} m detrás de la charnela`, { fs: 11, col: CO.iner });
-      o += txt(70, 40, p.Xe > 0 ? "la inercia lo deflecta al revés de la aceleración" : "con contrapeso delante, cambia de signo", { fs: 11 });
+      o += pf.o;
+      if (Math.abs(v) > 0.05) o += flecha(150, y, 150, y - 46 * Math.sign(v) * Math.min(1, Math.abs(v) / 0.7), "#7d8791", 1.8) + txt(142, y - 50 * Math.sign(v), "velocidad", { fs: 10.5, col: "#7d8791", anc: "end" });
+      if (a !== 0) {
+        o += flecha(pf.hinge[0], pf.hinge[1], pf.hinge[0], pf.hinge[1] - 44 * a, CO.vel, 2.6) + txt(pf.hinge[0] - 8, pf.hinge[1] - 46 * a, "aceleración", { fs: 11, col: CO.vel, anc: "end", b: true });
+        const xg = 0.62 + 0.38 * Math.max(-0.2, Math.min(0.9, (p.Xe / 0.45) * 0.6));
+        const { p: g } = pf.pto(xg);
+        o += flecha(g[0], g[1], g[0], g[1] + 40 * a, CO.iner, 2.4) + txt(g[0] + 9, g[1] + 42 * a, "inercia −me·a", { fs: 11, col: CO.iner });
+      }
+      const { p: g2 } = pf.pto(0.62 + 0.38 * Math.max(-0.2, Math.min(0.9, (p.Xe / 0.45) * 0.6)));
+      o += `<circle cx="${g2[0]}" cy="${g2[1]}" r="5.5" fill="${CO.iner}"/>`;
+      let fase;
+      if (a > 0 && v >= 0) fase = ["Arranca hacia arriba: la charnela acelera para arriba.", "La masa del elevador se queda atrás → el borde de fuga baja."];
+      else if (a < 0 && v > 0) fase = ["Frena arriba: la charnela desacelera.", "La masa del elevador sigue de largo → el borde de fuga sube."];
+      else if (a < 0 && v <= 0) fase = ["Arranca hacia abajo: la charnela acelera para abajo.", "La masa del elevador se queda arriba → el borde de fuga sube."];
+      else if (a > 0 && v < 0) fase = ["Frena abajo: la charnela desacelera.", "La masa del elevador sigue de largo → el borde de fuga baja."];
+      else if (Math.abs(v) > 0.05) fase = [(v > 0 ? "Sube" : "Baja") + " a velocidad constante: no hay aceleración.", "Sin aceleración no hay fuerza de inercia → el elevador vuelve a su lugar."];
+      else fase = ["Quieto.", "Sin aceleración no hay fuerza de inercia."];
+      o += txt(20, 24, fase[0], { fs: 12.5, b: true }) + txt(20, 42, fase[1], { fs: 12, col: a !== 0 ? CO.iner : "#555" });
+      o += txt(20, 62, "Lo que manda es la aceleración, no la velocidad. Gris punteado: el elevador sin deflectar.", { fs: 11, col: "#666" });
+      o += txt(20, 300, `CG del elevador (violeta) a Xe = ${f3(p.Xe, 2)} m detrás de la charnela` + (p.Xe > 0 ? "" : ": con contrapeso delante, todo al revés"), { fs: 11, col: CO.iner });
       return o;
     },
     cadena(d, p) { return [["Causa", "La charnela acelera hacia arriba junto con el avión (ligado a α̇)"],
