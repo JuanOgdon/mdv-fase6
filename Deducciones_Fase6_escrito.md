@@ -138,25 +138,31 @@ $$
 
 ### D6. Aproximación del corto período (u = 0)
 
-**Paso 1.** La velocidad no llega a cambiar: se sacan la ecuación X y la columna de u.
+**Paso 1.** Se parte del determinante completo de mandos fijos (D5). En el corto período la velocidad no llega a cambiar: **u = 0**, así que se elimina la **columna de u**. Como queda una incógnita menos, sobra una ecuación y se elimina la **fila X** (fuerzas a lo largo de la trayectoria), que es la que gobierna la velocidad.
 
 $$
-\begin{vmatrix} \lambda + \tfrac{1}{2}C_{L\alpha} & -\lambda \\[4pt] C_{m\alpha} + C_{m\dot\alpha}\,\lambda & C_{m\dot\theta}\,\lambda - h\,\lambda^2 \end{vmatrix} = 0
+\begin{array}{c|ccc|l} & \color{#c0392b}{u} & \alpha & \theta & \\ \hline \color{#c0392b}{X} & {\color{#c0392b}\cancel{\color{#a3aab2}{\lambda + C_D}}} & {\color{#c0392b}\cancel{\color{#a3aab2}{\tfrac{1}{2}\left(C_{D\alpha} - C_L\right)}}} & {\color{#c0392b}\cancel{\color{#a3aab2}{\tfrac{1}{2}C_L}}} & \color{#c0392b}{\;\leftarrow\ \text{fila eliminada}} \\[6pt] Z & {\color{#c0392b}\cancel{\color{#a3aab2}{C_L}}} & \lambda + \tfrac{1}{2}C_{L\alpha} & -\lambda &  \\[6pt] M & {\color{#c0392b}\cancel{\color{#a3aab2}{0}}} & C_{m\alpha} + C_{m\dot\alpha}\,\lambda & C_{m\dot\theta}\,\lambda - h\,\lambda^2 &  \end{array}
 $$
 
-**Paso 2.** Se desarrolla el determinante:
+**Paso 2.** Lo que queda es el determinante 2×2 de las ecuaciones **Z y M**, en las incógnitas **α y θ**:
+
+$$
+\begin{vmatrix} \lambda + \tfrac{1}{2}C_{L\alpha} & -\lambda \\[6pt] C_{m\alpha} + C_{m\dot\alpha}\,\lambda & C_{m\dot\theta}\,\lambda - h\,\lambda^2 \end{vmatrix} = 0
+$$
+
+**Paso 3.** Se desarrolla el determinante:
 
 $$
 \left(\lambda + \tfrac{1}{2}C_{L\alpha}\right)\left(C_{m\dot\theta}\,\lambda - h\,\lambda^2\right) + \lambda\left(C_{m\alpha} + C_{m\dot\alpha}\,\lambda\right) = 0
 $$
 
-**Paso 3.** Se divide por $-h\lambda$ (se descarta la raíz nula):
+**Paso 4.** Se divide por $-h\lambda$ (se descarta la raíz nula):
 
 $$
 \lambda^2 + \left[\frac{C_{L\alpha}}{2} - \frac{C_{m\dot\theta} + C_{m\dot\alpha}}{h}\right]\lambda - \frac{C_{m\alpha} + \tfrac{1}{2}\,C_{L\alpha}\,C_{m\dot\theta}}{h} = 0
 $$
 
-**Paso 4.** Se compara con $\lambda^2 + 2\zeta\omega_n\,\lambda + \omega_n^2 = 0$:
+**Paso 5.** Se compara con $\lambda^2 + 2\zeta\omega_n\,\lambda + \omega_n^2 = 0$:
 
 $$
 \omega_n^2 = -\,\frac{C_{m\alpha} + \tfrac{1}{2}\,C_{L\alpha}\,C_{m\dot\theta}}{h} \qquad\qquad 2\zeta\omega_n = \frac{C_{L\alpha}}{2} - \frac{C_{m\dot\theta} + C_{m\dot\alpha}}{h}
@@ -166,25 +172,37 @@ La rigidez ($C_{m\alpha}$) fija la frecuencia; los amortiguamientos ($C_{m\dot\t
 
 ### D7. Fugoide de Lanchester (α = cte)
 
-**Paso 1.** Con α constante y sin la ecuación de momentos, quedan X y Z en u y θ:
+**Paso 1.** Se parte del mismo determinante completo (D5). En el fugoide el ángulo de ataque casi no cambia: **α = cte (Δα = 0)**, así que se elimina la **columna de α**. Además el movimiento es tan lento que el avión se mantiene equilibrado en cabeceo: se desprecian los momentos y se elimina la **fila M**.
 
 $$
-\begin{vmatrix} \lambda + C_D & \tfrac{1}{2}C_L \\[4pt] C_L & -\lambda \end{vmatrix} = 0 \quad\Longrightarrow\quad \lambda^2 + C_D\,\lambda + \frac{C_L^2}{2} = 0
+\begin{array}{c|ccc|l} & u & \color{#c0392b}{\alpha} & \theta & \\ \hline X & \lambda + C_D & {\color{#c0392b}\cancel{\color{#a3aab2}{\tfrac{1}{2}\left(C_{D\alpha} - C_L\right)}}} & \tfrac{1}{2}C_L &  \\[6pt] Z & C_L & {\color{#c0392b}\cancel{\color{#a3aab2}{\lambda + \tfrac{1}{2}C_{L\alpha}}}} & -\lambda &  \\[6pt] \color{#c0392b}{M} & {\color{#c0392b}\cancel{\color{#a3aab2}{0}}} & {\color{#c0392b}\cancel{\color{#a3aab2}{C_{m\alpha} + C_{m\dot\alpha}\,\lambda}}} & {\color{#c0392b}\cancel{\color{#a3aab2}{C_{m\dot\theta}\,\lambda - h\,\lambda^2}}} & \color{#c0392b}{\;\leftarrow\ \text{fila eliminada}} \end{array}
 $$
 
-**Paso 2.** Frecuencia y período:
+**Paso 2.** Lo que queda es el determinante 2×2 de las ecuaciones **X y Z**, en las incógnitas **u y θ**. Al desarrollarlo sale la ecuación del fugoide:
+
+$$
+\begin{vmatrix} \lambda + C_D & \tfrac{1}{2}C_L \\[6pt] C_L & -\lambda \end{vmatrix} = 0 \quad\Longrightarrow\quad -\lambda\left(\lambda + C_D\right) - \frac{C_L^2}{2} = 0
+$$
+
+Cambiando el signo:
+
+$$
+\lambda^2 + C_D\,\lambda + \frac{C_L^2}{2} = 0
+$$
+
+**Paso 3.** Frecuencia y período:
 
 $$
 \xi \approx \frac{C_L}{\sqrt{2}} \qquad\Longrightarrow\qquad T = \frac{2\pi\,\tau}{\xi} = \frac{2\sqrt{2}\,\pi\,\tau}{C_L}
 $$
 
-**Paso 3.** Como $\tau / C_L = V/(2g)$, el período depende solo de la velocidad:
+**Paso 4.** Como $\tau / C_L = V/(2g)$, el período depende solo de la velocidad:
 
 $$
 \frac{\tau}{C_L} = \frac{m}{\rho S V}\cdot\frac{\rho V^2 S}{2\,m\,g} = \frac{V}{2g} \qquad\Longrightarrow\qquad T = \pi\sqrt{2}\;\frac{V}{g} = 58\ \text{s}
 $$
 
-**Paso 4.** Amortiguamiento (depende de la eficiencia aerodinámica):
+**Paso 5.** Amortiguamiento (depende de la eficiencia aerodinámica):
 
 $$
 \zeta = \frac{C_D / 2}{C_L / \sqrt{2}} = \frac{C_D}{\sqrt{2}\,C_L} = 0{,}048
