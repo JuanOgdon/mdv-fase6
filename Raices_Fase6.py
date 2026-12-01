@@ -2112,6 +2112,150 @@ def _(deriv_ui, mo):
 
 @app.cell(hide_code=True)
 def _(mo):
+    # Cmα̇ paso a paso: tres vistas sincronizadas (el retardo en el tiempo, la diferencia ∝ α̇, resorte y amortiguador)
+    import anywidget as _aw
+    import traitlets as _tl
+
+    class _CmadPasoAPaso(_aw.AnyWidget):
+        _esm = r'''
+// Cmα̇ paso a paso: el retardo del downwash en el tiempo, la diferencia ∝ α̇ y la analogía resorte / amortiguador
+function render({ model, el }) {
+  el.innerHTML = `<style>
+    .ca{font-family:inherit;font-size:13px;color:#222;display:flex;flex-direction:column;gap:8px}
+    .ca .fila{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+    .ca button{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid #b4bcc5;border-radius:4px;background:#f6f7f8;cursor:pointer}
+    .ca .caja{border:1px solid #e1e4e8;border-radius:6px;padding:6px 8px;background:#fff}
+    .ca .pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .ca .paso{border:1px solid #e1e4e8;border-radius:6px;padding:8px 10px;background:#fafbfc;font-size:12.5px;line-height:1.45}
+    .ca .paso b.n{display:inline-block;width:20px;height:20px;border-radius:50%;background:#3d4652;color:#fff;text-align:center;font-size:11.5px;line-height:20px;margin-right:6px}
+    .ca input[type=range]{accent-color:#3d4652;vertical-align:middle;width:160px}
+  </style>
+  <div class="ca">
+    <div class="fila"><button class="pp">Pausa</button>
+      <label>Retardo Δt (exagerado): <input type="range" class="rt" min="0.1" max="1.2" step="0.05" value="0.5"> <b class="rtv"></b></label>
+      <span class="real" style="font-size:12px;color:#666"></span></div>
+    <div class="caja"><svg viewBox="0 0 760 530" style="width:100%"></svg></div>
+    <div class="pasos"></div>
+  </div>`;
+  const $ = (s) => el.querySelector(s), svg = $("svg"), rt = $(".rt");
+  const W = 2 * Math.PI / 4, A = (t) => Math.sin(W * t), Ad = (t) => W * Math.cos(W * t);
+  const CB = "#246bce", CN = "#e67e22", CR = "#c0392b", CV = "#147a68", CI = "#8e44ad", CG = "#7d8791";
+  const f = (v, n = 3) => (isFinite(v) ? v.toFixed(n) : "—");
+  const txt = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || 12}" fill="${o.c || "#333"}" text-anchor="${o.a || "start"}" font-weight="${o.b ? "bold" : "normal"}">${s}</text>`;
+  function flecha(x1, y1, x2, y2, c, w = 2.4) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return "";
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, k = Math.min(8, L * 0.5), bx = x2 - ux * k, by = y2 - uy * k;
+    return `<line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" stroke="${c}" stroke-width="${w}"/><path d="M${x2},${y2} L${bx - uy * k * 0.5},${by + ux * k * 0.5} L${bx + uy * k * 0.5},${by - ux * k * 0.5} Z" fill="${c}"/>`;
+  }
+  function pasos() {
+    const p = model.get("p") || {};
+    $(".real").textContent = p.lt ? `En el avión real: Δt = lt/V = ${f(p.lt, 2)}/${f(p.V, 0)} = ${f(p.lt / p.V, 3)} s` : "";
+    $(".pasos").innerHTML = [
+      [1, "α empieza a subir", "En el instante en que sube α, el ala produce más downwash: ε = (dε/dα)·α" + (p.deda ? ` (dε/dα = ${f(p.deda, 4)})` : "") + ". Ese aire «bajado» sale hacia atrás."],
+      [2, "El aire tarda en llegar", "Ese aire viaja con la corriente y tarda <b>Δt = lt/V</b> en llegar a la cola. Mientras tanto, la cola sigue recibiendo el downwash viejo, el que el ala producía cuando α era más chico."],
+      [3, "La cola ve más ángulo", "Con menos downwash del que le «corresponde», la cola ve un ángulo de ataque mayor que en régimen: <b>Δαt = (dε/dα)·α̇·Δt</b>. Es la zona sombreada del primer gráfico."],
+      [4, "Aparece una fuerza extra", "Ese Δαt da una sustentación extra en la cola, a lt del CG: un momento que baja la nariz <b>mientras α sube</b> (y la sube mientras α baja)."],
+      [5, "Depende de α̇, no de α", "La diferencia es grande cuando α cambia rápido y cero cuando α está quieto, aunque α sea grande (segundo gráfico). Por eso es una derivativa <b>respecto de α̇</b>."],
+      [6, "Es un amortiguador", "Siempre se opone al cambio de α: frena el movimiento, no lo devuelve a una posición. Quita energía al corto período sin cambiar casi su frecuencia" + (p.Cmad ? ` (Cmα̇ = ${f(p.Cmad, 4)}; de libro, ×2μ: ${f(p.Cmad * 2 * p.mu, 2)})` : "") + "."],
+    ].map(([n, t, d]) => `<div class="paso"><b class="n">${n}</b><b>${t}</b><br>${d}</div>`).join("");
+  }
+  function cuadro(T) {
+    const dt = parseFloat(rt.value); $(".rtv").textContent = dt.toFixed(2) + " s";
+    const x0 = 80, x1 = 690, tw = 6, X = (t) => x0 + (t - (T - tw)) / tw * (x1 - x0);
+    let o = "";
+    // ---------- panel A: lo que produce el ala y lo que llega a la cola ----------
+    const yA = 138, hA = 60, YA = (v) => yA - v * hA;
+    o += txt(10, 18, "1. En el tiempo: el downwash que produce el ala ahora y el que llega a la cola", { fs: 12.5, b: true });
+    o += `<line x1="${x0}" y1="${yA}" x2="${x1}" y2="${yA}" stroke="#ddd"/>`;
+    let pa = "", pb = "", relleno = "";
+    const ts = []; for (let t = T - tw; t <= T + 1e-9; t += 0.03) ts.push(t);
+    ts.forEach((t, i) => { pa += (i ? "L" : "M") + X(t).toFixed(1) + "," + YA(A(t)).toFixed(1); pb += (i ? "L" : "M") + X(t).toFixed(1) + "," + YA(A(t - dt)).toFixed(1); });
+    relleno = "M" + ts.map((t) => X(t).toFixed(1) + "," + YA(A(t)).toFixed(1)).join(" L") + " L" + ts.slice().reverse().map((t) => X(t).toFixed(1) + "," + YA(A(t - dt)).toFixed(1)).join(" L") + " Z";
+    o += `<path d="${relleno}" fill="${CR}" opacity="0.13"/>`;
+    o += `<path d="${pa}" fill="none" stroke="${CB}" stroke-width="2.4"/><path d="${pb}" fill="none" stroke="${CN}" stroke-width="2.4" stroke-dasharray="6,4"/>`;
+    o += `<line x1="${x1}" y1="${yA - hA - 8}" x2="${x1}" y2="${yA + hA + 8}" stroke="#333" stroke-dasharray="3,3"/>` + txt(x1, yA + hA + 22, "ahora", { a: "middle", fs: 11, c: "#333" });
+    const va = A(T), vb = A(T - dt);
+    o += `<circle cx="${x1}" cy="${YA(va)}" r="5" fill="${CB}"/><circle cx="${x1}" cy="${YA(vb)}" r="5" fill="${CN}"/>`;
+    o += `<line x1="${x1 + 12}" y1="${YA(va)}" x2="${x1 + 12}" y2="${YA(vb)}" stroke="${CR}" stroke-width="3"/>` + txt(x1 + 18, (YA(va) + YA(vb)) / 2 + 4, "Δε", { c: CR, b: true });
+    // flecha "Δt" entre la curva azul y la naranja
+    const tp = T - 1.2; o += flecha(X(tp - dt), YA(A(tp - dt)) - 10, X(tp), YA(A(tp - dt)) - 10, "#555", 1.4) + txt(X(tp - dt / 2), YA(A(tp - dt)) - 15, "Δt", { a: "middle", fs: 11, c: "#555" });
+    o += `<line x1="14" y1="40" x2="38" y2="40" stroke="${CB}" stroke-width="2.4"/>` + txt(44, 44, "downwash que produce el ala ahora (∝ α)", { fs: 11.5, c: CB });
+    o += `<line x1="14" y1="58" x2="38" y2="58" stroke="${CN}" stroke-width="2.4" stroke-dasharray="6,4"/>` + txt(44, 62, "el que llega a la cola: el de hace Δt", { fs: 11.5, c: CN });
+    o += txt(14, 76, "sombreado: lo que le falta de downwash a la cola", { fs: 11, c: CR });
+    // ---------- panel B: la diferencia es α̇·Δt ----------
+    const yB = 300, sB = 46 / (2 * Math.sin(W * dt / 2) + 1e-9), YB = (v) => yB - v * sB;   // escala ajustada a Δt: se ve la forma
+    o += txt(10, 228, "2. La diferencia: la cola ve Δαt = (dε/dα)·[α(t) − α(t − Δt)] ≈ (dε/dα)·α̇·Δt", { fs: 12.5, b: true });
+    o += `<line x1="${x0}" y1="${yB}" x2="${x1}" y2="${yB}" stroke="#bbb"/>` + txt(x0 - 6, yB + 4, "0", { a: "end", fs: 11, c: "#888" });
+    let pd = "", pv = "", fd = "M" + X(ts[0]).toFixed(1) + "," + yB;
+    ts.forEach((t, i) => { const d = A(t) - A(t - dt); pd += (i ? "L" : "M") + X(t).toFixed(1) + "," + YB(d).toFixed(1); fd += " L" + X(t).toFixed(1) + "," + YB(d).toFixed(1); pv += (i ? "L" : "M") + X(t).toFixed(1) + "," + YB(Ad(t - dt / 2) * dt).toFixed(1); });
+    fd += " L" + X(ts[ts.length - 1]).toFixed(1) + "," + yB + " Z";
+    o += `<path d="${fd}" fill="${CR}" opacity="0.13"/><path d="${pd}" fill="none" stroke="${CR}" stroke-width="2.4"/><path d="${pv}" fill="none" stroke="#222" stroke-width="1.3" stroke-dasharray="3,3"/>`;
+    o += `<line x1="${x1}" y1="${yB - 52}" x2="${x1}" y2="${yB + 52}" stroke="#333" stroke-dasharray="3,3"/><circle cx="${x1}" cy="${YB(va - vb)}" r="5" fill="${CR}"/>`;
+    o += txt(x0, yB - 50, "rojo: Δαt extra en la cola", { fs: 11.5, c: CR }) + txt(x0 + 200, yB - 50, "negro punteado: α̇·Δt (la misma curva)", { fs: 11.5, c: "#222" });
+    o += txt(x0, yB + 58, "Es máxima cuando α pasa por cero subiendo rápido, y nula en los picos de α (ahí α está quieto, aunque sea máximo).", { fs: 11, c: "#555" }) + txt(x0, yB + 72, "Escala ajustada a Δt: en valor, crece con Δt.", { fs: 11, c: "#888" });
+    // ---------- panel C: resorte (Cmα) y amortiguador (Cmα̇) ----------
+    const yC = 455, xc = 430 + 120 * va, vel = Ad(T);
+    o += txt(10, 388, "3. Resorte y amortiguador: Cmα empuja según α (dónde está), Cmα̇ según α̇ (qué tan rápido se mueve)", { fs: 12.5, b: true });
+    o += `<rect x="150" y="${yC - 40}" width="10" height="80" fill="#9aa3ad"/>`;
+    // resorte
+    let rz = `M160,${yC - 14}`; const n = 10, L = xc - 40 - 160; for (let i = 1; i <= n; i++) rz += ` L${160 + L * (i - 0.5) / n},${yC - 14 + (i % 2 ? -9 : 9)}`; rz += ` L${xc - 40},${yC - 14}`;
+    o += `<path d="${rz}" fill="none" stroke="${CV}" stroke-width="2"/>` + txt(165, yC - 30, "resorte = Cmα", { fs: 11, c: CV });
+    // amortiguador
+    const xm = 160 + (xc - 40 - 160) * 0.45;
+    o += `<line x1="160" y1="${yC + 16}" x2="${xm}" y2="${yC + 16}" stroke="${CI}" stroke-width="2"/><rect x="${xm}" y="${yC + 6}" width="46" height="20" fill="none" stroke="${CI}" stroke-width="2"/>`;
+    o += `<line x1="${xm + 30}" y1="${yC + 9}" x2="${xm + 30}" y2="${yC + 23}" stroke="${CI}" stroke-width="3"/><line x1="${xm + 30}" y1="${yC + 16}" x2="${xc - 40}" y2="${yC + 16}" stroke="${CI}" stroke-width="2"/>` + txt(165, yC + 42, "amortiguador = Cmα̇", { fs: 11, c: CI });
+    o += `<rect x="${xc - 40}" y="${yC - 28}" width="80" height="56" rx="5" fill="#eef1f4" stroke="#5d6d7e"/>` + txt(xc, yC + 4, "α", { a: "middle", fs: 14, b: true });
+    o += `<line x1="430" y1="${yC - 46}" x2="430" y2="${yC + 46}" stroke="#bbb" stroke-dasharray="3,3"/>` + txt(430, yC + 58, "equilibrio", { a: "middle", fs: 10.5, c: "#888" });
+    o += flecha(xc, yC - 34, xc - 70 * va, yC - 34, CV, 2.6) + flecha(xc, yC + 34, xc - 32 * vel, yC + 34, CI, 2.6);
+    o += txt(610, yC - 16, "verde: −k·α (según α)", { fs: 11.5, c: CV }) + txt(610, yC + 2, "violeta: −c·α̇ (según α̇)", { fs: 11.5, c: CI });
+    o += txt(610, yC + 22, Math.abs(vel) > 1.2 ? "pasa rápido: frena fuerte" : (Math.abs(va) > 0.9 ? "en el pico: casi no frena" : ""), { fs: 11, c: "#555" });
+    svg.innerHTML = o;
+  }
+  let jugar = true, visible = true, t0 = performance.now(), tPausa = 0, raf = null;
+  const tAhora = () => (jugar ? (performance.now() - t0) / 1000 : tPausa) + 6;
+  const bucle = () => { raf = null; if (jugar && visible) { cuadro(tAhora()); raf = requestAnimationFrame(bucle); } };
+  const arrancar = () => { if (!raf && jugar && visible) raf = requestAnimationFrame(bucle); };
+  $(".pp").onclick = () => { if (jugar) { tPausa = (performance.now() - t0) / 1000; jugar = false; $(".pp").textContent = "Seguir"; } else { t0 = performance.now() - tPausa * 1000; jugar = true; $(".pp").textContent = "Pausa"; arrancar(); } };
+  rt.oninput = () => cuadro(tAhora());
+  new IntersectionObserver((es) => { visible = es[0].isIntersecting; arrancar(); }).observe(el);
+  model.on("change:p", pasos);
+  pasos(); cuadro(tAhora()); arrancar();
+}
+export default { render };
+'''
+        p = _tl.Dict({}).tag(sync=True)
+
+    cmad_widget = _CmadPasoAPaso()
+    cmad_ui = mo.ui.anywidget(cmad_widget)
+    return cmad_ui, cmad_widget
+
+
+@app.cell(hide_code=True)
+def _(P, cmad_widget, derivativas):
+    _d = derivativas(P)
+    cmad_widget.p = {"lt": float(_d["lt"]), "V": float(P["V"]), "deda": float(P["deda"]), "Cmad": float(_d["Cmad"]), "mu": float(_d["mu"])}
+    return
+
+
+@app.cell(hide_code=True)
+def _(cmad_ui, mo):
+    mo.vstack([
+        mo.md(r"""
+    #### Cmα̇ paso a paso: el retardo del downwash
+
+    Cmα̇ es un efecto **en el tiempo**: no depende de cuánto vale α sino de **qué tan rápido cambia**. Las tres vistas se mueven juntas.
+    En la primera, el ala produce downwash según el α de **ahora** (azul), pero a la cola le llega el de **hace Δt** (naranja):
+    la diferencia (sombreada) es el ángulo de más que ve la cola. La segunda muestra que esa diferencia es **la misma curva que α̇**.
+    La tercera es la analogía mecánica: Cmα es el resorte (empuja según dónde está α) y Cmα̇ un amortiguador (frena según qué tan rápido se mueve).
+    Agrandá el retardo para ver mejor el desfase; en el avión real es de centésimas de segundo.
+        """),
+        cmad_ui,
+    ], gap=0.6)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
     mo.vstack([
         mo.md(r"""
     ---
