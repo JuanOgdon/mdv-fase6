@@ -2121,7 +2121,7 @@ def _(mo):
     Abrí cada bloque para estudiarlo; conviene escribir cada deducción a mano, sin mirar.
         """),
         mo.accordion({
-            "Deducciones (D1 a D11)": mo.md(r"""
+            "Deducciones (D1 a D13)": mo.md(r"""
     ### D1. Adimensionalización: τ, μ, h y el CL/2
 
     **Paso 1.** Ecuación de fuerzas en X para la perturbación:
@@ -2387,6 +2387,74 @@ def _(mo):
     $$
 
     Con $C_{h\alpha}$ y $C_{h\delta}$ negativos, al subir α el elevador flota con el borde de fuga hacia arriba.
+
+    ### D12. Modos a mandos libres
+
+    **Paso 1.** Al soltar el bastón aparece un grado de libertad nuevo, $\delta_e$, con su propia ecuación: la de charnela (momento de charnela total nulo en todo instante). Filas: X, Z, M y Ch; columnas: u, α, θ y δe.
+
+    $$
+    \begin{vmatrix} \lambda + C_D & \tfrac{1}{2}\left(C_{D\alpha} - C_L\right) & \tfrac{1}{2}C_L & 0 \\[6pt] C_L & \lambda + \tfrac{1}{2}C_{L\alpha} & -\lambda & 0 \\[6pt] 0 & C_{m\alpha} + C_{m\dot\alpha}\,\lambda & C_{m\dot\theta}\,\lambda - h\,\lambda^2 & C_{m\delta} + C_{m\dot\delta}\,\lambda \\[6pt] 0 & C_{h\alpha} - h_1\,\lambda & \left(C_{h\dot\theta} + h_1\right)\lambda - \left(h_2 + l_1\right)\lambda^2 & C_{h\delta} + C_{h\dot\delta}\,\lambda - h_2\,\lambda^2 \end{vmatrix} = 0
+    $$
+
+    **Paso 2.** Cuenta de grados: u y α entran con derivada primera; θ y δe con derivada segunda (inercias $h$ y $h_2$). El orden total es 1 + 1 + 2 + 2 = 6, así que sale una **séxtica**:
+
+    $$
+    a_6\,\lambda^6 + a_5\,\lambda^5 + a_4\,\lambda^4 + a_3\,\lambda^3 + a_2\,\lambda^2 + a_1\,\lambda + a_0 = 0
+    $$
+
+    **Paso 3.** Sus seis raíces forman **tres pares complejos**, es decir, tres modos oscilatorios:
+
+    | Modo | Raíz (t/τ) | T | Se corresponde con |
+    |---|---|---|---|
+    | Fugoide | −0,017 ± 0,41i | 67 s | El fugoide de mandos fijos (casi igual) |
+    | Segundo modo | −3,13 ± 9,05i | 3,05 s | El corto período, modificado por el elevador suelto |
+    | Tercer modo | −12,8 ± 54,0i | 0,51 s | Ninguno: es nuevo, es el modo propio del elevador |
+
+    **Qué representa cada uno:**
+
+    - **Fugoide:** el mismo intercambio lento de energía cinética y potencial a α casi constante; varían V, θ y la altura. Queda un 10 % más lento (67 s frente a 61 s) y con ζ casi igual: como el elevador flota, el avión sostiene un poco menos su α.
+    - **Segundo modo:** el corto período con el elevador libre; oscilación rápida de α y θ alrededor del CG, con V casi constante. Lo modifican la **flotación** (baja la rigidez efectiva: $C_{m\alpha}$ de −1,283 a −1,164) y el **desbalance de masa** del elevador ($X_e$). Es el modo que puede quedar poco amortiguado o inestable: el **porpoising** (D13).
+    - **Tercer modo (súper corto período):** el aleteo del elevador alrededor de su charnela. Su rigidez es $C_{h\delta}$, su inercia $h_2$ y su amortiguamiento $C_{h\dot\delta}$. No depende del CG, es muy rápido y está muy amortiguado. Se corrige con el diseño del elevador (balanceo de masa, charnela, compensación), no con el centrado.
+
+    **Paso 4.** Si además se supone **V = cte** (D10), desaparece el fugoide: queda una cuártica con el segundo y el tercer modo, más una raíz $\lambda = 0$ que se descarta.
+
+    ### D13. Porpoising (delfineo)
+
+    **Definición.** El porpoising es la **oscilación del segundo modo a mandos libres cuando su amortiguamiento se vuelve nulo o negativo**. Es una oscilación de cabeceo y de factor de carga, de período corto (del orden de 1 a 3 s), en la que el avión "delfinea": sube y baja la nariz como un delfín mientras el elevador, suelto, oscila acoplado con el movimiento. El piloto la siente como un bombeo de la columna de mando y una oscilación de la aceleración normal.
+
+    **Por qué es el modo que importa.** El fugoide es tan lento que el piloto lo corrige sin darse cuenta; el corto período a mandos fijos y el tercer modo están muy amortiguados. El segundo modo, en cambio, tiene un período justo en el rango en que el piloto puede entrar en fase con él, y su amortiguamiento puede volverse muy chico (Perkins, sección 10-6).
+
+    **Qué lo gobierna.** Los coeficientes de charnela del elevador y el avión:
+
+    - $C_{h\alpha}$ (tendencia a flotar) y $C_{h\delta}$ (tendencia restauradora);
+    - el desbalance estático del elevador, $\mu_e X_e / c$;
+    - la densidad relativa del avión, $\mu$;
+    - el amortiguamiento propio del elevador, $C_{h\dot\delta}$.
+
+    **Cuándo aparece.** Se busca la frontera con Routh, igualando a cero el discriminante de la cuártica de mandos libres con V = cte:
+
+    $$
+    R = B\,C\,D - A\,D^2 - B^2\,E = 0
+    $$
+
+    Graficada en el plano $C_{h\delta}$ – $C_{h\alpha_t}$ (Perkins, Fig. 10-16), la zona inestable aparece con $C_{h\alpha_t}$ positivo (el elevador flota "a favor") y $C_{h\delta}$ cercano a cero (casi sin resorte): un **elevador muy balanceado aerodinámicamente**. Con $\mu$ grande (avión pesado o que vuela alto) la frontera se corre y la inestabilidad aparece aun con $C_{h\delta}$ negativo.
+
+    **Qué lo empeora y qué lo corrige.**
+
+    | Lo empeora | Lo corrige |
+    |---|---|
+    | Balancear mucho el elevador para bajar las fuerzas en el bastón ($C_{h\delta} \to 0$, $C_{h\alpha} > 0$) | Mantener $C_{h\delta}$ suficientemente negativo (no sobrebalancear) |
+    | Desbalance de masa con el borde de fuga que tiende a caer ($X_e > 0$) | Balancear en masa el elevador (contrapeso delante de la charnela, $X_e \le 0$) |
+    | Avión pesado, alta cota (μ grande) | Más amortiguamiento del elevador ($C_{h\dot\delta}$) |
+    | Fricción en el sistema de mando (sostiene la oscilación) | Bajar la fricción del mando |
+
+    **Relación con la estática.** Con el CG atrasado cerca de $N_0'$ la rigidez a mandos libres es chica y el segundo modo pierde amortiguamiento; por eso en la cátedra también se lo describe como una degeneración entre el corto período y el fugoide que aparece al atrasar el CG hacia el punto neutro, con un par complejo de parte real nula o positiva y período intermedio.
+
+    **En el avión del informe** no hay porpoising: el segundo modo es $-3{,}13 \pm 9{,}05\,i$ ($\zeta = 0{,}33$), con $C_{h\delta} = -0{,}277$ y $C_{h\alpha_t} = -0{,}017$ 1/rad, lejos de la zona inestable.
+
+    **Respuesta modelo para el escrito ("Explique el porpoising"):**
+
+    > El porpoising es una oscilación de cabeceo de período corto que aparece a mandos libres cuando el segundo modo (el equivalente al corto período con el elevador suelto) queda con amortiguamiento nulo o negativo. El avión sube y baja la nariz acoplado con la oscilación del elevador, y el piloto lo percibe como un bombeo del mando y una oscilación del factor de carga. Lo gobiernan los coeficientes de charnela $C_{h\alpha}$ y $C_{h\delta}$, el desbalance de masa del elevador y la densidad relativa del avión μ. Aparece con elevadores muy balanceados aerodinámicamente ($C_{h\delta}$ cercano a cero y $C_{h\alpha}$ positivo), y se agrava con desbalance de masa, μ grande y fricción en el mando. La frontera se obtiene con el discriminante de Routh igual a cero en el plano $C_{h\delta}$ – $C_{h\alpha}$. Se evita no sobrebalanceando el elevador, balanceándolo en masa y aumentando su amortiguamiento. Es el único modo que preocupa en el diseño, porque su período cae en el rango en que el piloto puede entrar en fase con él.
             """),
             "Procedimientos: cómo se obtiene cada cosa": mo.md(r"""
     **Cómo se obtienen las derivativas**
