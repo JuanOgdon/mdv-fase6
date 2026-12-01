@@ -2121,7 +2121,54 @@ def _(mo):
     Abrí cada bloque para estudiarlo; conviene escribir cada deducción a mano, sin mirar.
         """),
         mo.accordion({
-            "Deducciones (D1 a D13)": mo.md(r"""
+            "Hipótesis y deducciones (D0 a D13)": mo.md(r"""
+    ### D0. Hipótesis del análisis (MDV20, son 7, en orden)
+
+    Antes de aplicar Newton se plantean siete hipótesis. Conviene saberlas en orden y saber **qué pasa si no se cumple** cada una.
+
+    **1. Cuerpo rígido.** La distancia entre dos puntos cualesquiera del avión no cambia: el movimiento es la traslación del CG más la rotación alrededor de él.
+    *Si no se cumple:* el avión se deforma (aeroelasticidad), las derivativas cambian con la deformación, dejan de ser constantes y el sistema no se puede resolver como está planteado.
+
+    **2. Tierra fija.** La terna tierra (geodésica) se toma como **inercial**, que es donde vale Newton.
+    *Por qué vale:* el análisis dura poco y la rotación de la Tierra es despreciable frente a las velocidades angulares de la perturbación. Para vehículos que salen de la atmósfera o van muy lejos hay que usar ternas estelares.
+
+    **3. Atmósfera fija a la Tierra.** No hay viento medio y las propiedades del aire son constantes durante el análisis.
+
+    **4. Masa y distribución de masa constantes.** La masa, la posición del CG y los momentos de inercia no cambian.
+    *Por qué vale:* el combustible que se quema en el tiempo del análisis (un fugoide dura alrededor de un minuto) es ínfimo.
+
+    **5. Plano de simetría.** El plano de simetría **geométrico** (de forma), el **aerodinámico** (mismas fuerzas a cada lado) y el **inercial** (misma masa a cada lado) coinciden. Entonces el CG está en ese plano y los productos de inercia se anulan:
+
+    $$
+    I_{xy} = I_{yz} = 0
+    $$
+
+    El eje $y$ es principal de inercia, y por eso el movimiento longitudinal se **desacopla** del lateral.
+    *Si no se cumple:* por ejemplo, al soltar una carga de un ala el plano inercial se corre del geométrico, aparecen productos de inercia y el sistema planteado deja de valer.
+
+    **6. Equilibrio previo de fuerzas y momentos.** El avión vuela en equilibrio estacionario antes de la perturbación (en la fase, el crucero):
+
+    $$
+    \sum F = 0, \qquad \sum M_{cg} = 0 \qquad \text{(antes de la perturbación)}
+    $$
+
+    *Ojo:* el equilibrio **dinámico** no puede ser hipótesis, porque es justamente lo que se estudia.
+    *Para qué sirve:* para **linealizar con Taylor** alrededor de ese punto. Cada fuerza y momento se escribe como su valor de equilibrio más las variaciones, con derivativas evaluadas en el equilibrio, que quedan **constantes**:
+
+    $$
+    F = F_0 + \frac{\partial F}{\partial u}\,\Delta u + \frac{\partial F}{\partial \alpha}\,\Delta\alpha + \frac{\partial F}{\partial \theta}\,\Delta\theta + \cdots
+    $$
+
+    **7. Pequeñas perturbaciones.** Las variaciones respecto del equilibrio son chicas: alrededor del **10 % en velocidad** y del **5 % en ángulos**. Se aproxima:
+
+    $$
+    \sin\theta \approx \theta, \qquad \cos\theta \approx 1, \qquad \Delta a \cdot \Delta b \approx 0
+    $$
+
+    *Para qué sirve:* junto con la anterior, deja el sistema **lineal, homogéneo y a coeficientes constantes**, que se resuelve con la solución exponencial de Euler (D5).
+
+    **Para responder "¿por qué se fija un punto de equilibrio?":** porque se linealiza con Taylor alrededor de ese punto; las derivativas se evalúan ahí y quedan constantes.
+
     ### D1. Adimensionalización: τ, μ, h y el CL/2
 
     **Paso 1.** Ecuación de fuerzas en X para la perturbación:
