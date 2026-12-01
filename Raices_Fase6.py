@@ -2117,101 +2117,297 @@ def _(mo):
     ---
     ### 4.3 Deducciones y procedimientos para el escrito
 
-    Números del informe G04 (Rev. 25/11). λ siempre en t/τ; períodos y tiempos en segundos.
+    Números del informe G04 (Rev. 25/11). Las raíces λ están en unidades de t/τ; los períodos y tiempos, en segundos.
     Abrí cada bloque para estudiarlo; conviene escribir cada deducción a mano, sin mirar.
         """),
         mo.accordion({
             "Deducciones (D1 a D11)": mo.md(r"""
     ### D1. Adimensionalización: τ, μ, h y el CL/2
-    - **Fuerzas:** se divide por ρSV². En X: m·dΔV/dt = …  →  m/(ρSV²)·dΔV/dt = (m/ρSV)·d(ΔV/V)/dt. Aparece sola **τ = m/(ρSV)** y la ecuación queda en **du/d(t/τ)**, con u = ΔV/V.
-    - **El peso en X:** W/(ρSV²) = ½·W/(½ρSV²) = **CL/2**.
-    - **Momento:** Iyy·θ̈ = ½ρV²Sc·Cm. Se divide por ½ρV²Sc y se pasa a t/τ (θ̈ = θ''/τ²). El coeficiente de θ'' es Iyy/(½ρV²Sc·τ²) = **h = 2(kyy/c)²/μ**, con **μ = m/(ρSc)**.
-    - **Identidad clave:** **V·τ = μ·c**.
-    - Valores: τ = 4,40 s, μ = 243,7, h = 0,0203, CL/2 = 0,337.
 
-    ### D2. Cmθ̇ (amortiguamiento en cabeceo)
-    1. El avión rota con q: la cola, a lt del CG, ve **Δαt = q·lt/V** (curvatura del vuelo, Fase 4).
-    2. ΔCm = −at·VH·ηt·Δαt = −at·VH·ηt·(lt/V)·q.
-    3. En t/τ (q = θ'/τ y V·τ = μ·c): Cmθ̇ = −at·VH·ηt·lt/(c·μ).
-    4. Por 1,1 (aporte de ala y fuselaje): **Cmθ̇ = −1,1·at·VH·ηt·lt/(c·μ) = −0,0701** (de libro, por q·c/2V: Cmq = Cmθ̇·2μ ≈ −34).
+    **Paso 1.** Ecuación de fuerzas en X para la perturbación:
 
-    ### D3. Cmα̇ (retardo del downwash)
-    1. El downwash que llega a la cola lo produjo el ala hace **Δt = lt/V**: ε = (dε/dα)·(α − α̇·lt/V).
-    2. La cola ve αt = α − ε: aparece un término extra **+(dε/dα)·α̇·lt/V**.
-    3. ΔCm = −at·VH·ηt·(dε/dα)·(lt/V)·α̇. En t/τ: **Cmα̇ = −at·VH·ηt·(lt/(c·μ))·(dε/dα) = −0,0059**.
-    4. Depende de la velocidad con que cambia α, no de α.
+    $$
+    m\,\frac{d\,\Delta V}{dt} = \Delta F_x
+    $$
+
+    **Paso 2.** Se divide todo por $\rho S V^2$ y se escribe la velocidad relativa $u = \Delta V / V$:
+
+    $$
+    \frac{m}{\rho S V^2}\,\frac{d\,\Delta V}{dt} = \frac{m}{\rho S V}\,\frac{d}{dt}\!\left(\frac{\Delta V}{V}\right) = \tau\,\frac{du}{dt} = \frac{du}{d(t/\tau)}
+    $$
+
+    **Paso 3.** Queda definido el tiempo aerodinámico:
+
+    $$
+    \tau = \frac{m}{\rho S V} = 4{,}40\ \text{s}
+    $$
+
+    **Paso 4.** El peso, dividido por $\rho S V^2$, da el término de la ecuación X:
+
+    $$
+    \frac{W}{\rho S V^2} = \frac{1}{2}\,\frac{W}{\tfrac{1}{2}\rho V^2 S} = \frac{C_L}{2}
+    $$
+
+    **Paso 5.** Ecuación de momentos. Se divide por $\tfrac{1}{2}\rho V^2 S c$ y se pasa a $t/\tau$ ($\ddot\theta = \theta''/\tau^2$):
+
+    $$
+    I_{yy}\,\ddot\theta = \tfrac{1}{2}\rho V^2 S c\; C_m \quad\Longrightarrow\quad \frac{I_{yy}}{\tfrac{1}{2}\rho V^2 S c\,\tau^2}\;\theta'' = C_m
+    $$
+
+    **Paso 6.** Con $I_{yy} = m\,k_{yy}^2$ y $\tau = m/(\rho S V)$, el coeficiente de $\theta''$ es $h$:
+
+    $$
+    h = \frac{2\,m\,k_{yy}^2\,\rho^2 S^2 V^2}{\rho V^2 S c\; m^2} = \frac{2}{\mu}\left(\frac{k_{yy}}{c}\right)^2, \qquad \mu = \frac{m}{\rho S c}
+    $$
+
+    **Paso 7.** Identidad que se usa en todas las derivativas:
+
+    $$
+    V\,\tau = \frac{m}{\rho S} = \mu\,c
+    $$
+
+    Valores: $\tau = 4{,}40$ s, $\mu = 243{,}7$, $h = 0{,}0203$, $C_L/2 = 0{,}337$.
+
+    ### D2. Cmθ̇: amortiguamiento en cabeceo
+
+    **Paso 1.** El avión rota con $q$. La cola, a $l_t$ del CG, ve un ángulo de ataque extra (curvatura del vuelo, Fase 4):
+
+    $$
+    \Delta\alpha_t = \frac{q\,l_t}{V}
+    $$
+
+    **Paso 2.** Ese ángulo genera un momento de la cola:
+
+    $$
+    \Delta C_m = -a_t\,V_H\,\eta_t\;\Delta\alpha_t = -a_t\,V_H\,\eta_t\,\frac{l_t}{V}\;q
+    $$
+
+    **Paso 3.** Se pasa a tiempo adimensional ($q = \theta'/\tau$) y se usa $V\tau = \mu c$:
+
+    $$
+    \Delta C_m = -a_t\,V_H\,\eta_t\,\frac{l_t}{V\,\tau}\;\theta' = -a_t\,V_H\,\eta_t\,\frac{l_t}{\mu\,c}\;\theta'
+    $$
+
+    **Paso 4.** Se multiplica por 1,1 para sumar el aporte de ala y fuselaje:
+
+    $$
+    C_{m\dot\theta} = -1{,}1\;a_t\,V_H\,\eta_t\,\frac{l_t}{c\,\mu} = -0{,}0701
+    $$
+
+    ### D3. Cmα̇: retardo del downwash
+
+    **Paso 1.** El downwash que llega a la cola lo produjo el ala hace $\Delta t = l_t / V$:
+
+    $$
+    \varepsilon(t) = \frac{d\varepsilon}{d\alpha}\left(\alpha - \dot\alpha\,\frac{l_t}{V}\right)
+    $$
+
+    **Paso 2.** La cola ve $\alpha_t = \alpha - \varepsilon$, así que aparece un ángulo extra:
+
+    $$
+    \Delta\alpha_t = +\,\frac{d\varepsilon}{d\alpha}\,\frac{l_t}{V}\;\dot\alpha
+    $$
+
+    **Paso 3.** Momento de la cola y paso a $t/\tau$:
+
+    $$
+    \Delta C_m = -a_t\,V_H\,\eta_t\,\frac{d\varepsilon}{d\alpha}\,\frac{l_t}{V}\;\dot\alpha = -a_t\,V_H\,\eta_t\,\frac{d\varepsilon}{d\alpha}\,\frac{l_t}{\mu\,c}\;\alpha'
+    $$
+
+    **Paso 4.** Resultado (depende de la velocidad con que cambia α, no de α):
+
+    $$
+    C_{m\dot\alpha} = -a_t\,V_H\,\eta_t\,\frac{l_t}{c\,\mu}\,\frac{d\varepsilon}{d\alpha} = -0{,}0059
+    $$
 
     ### D4. Cmα y CDα
-    - **Cmα = (dCm/dCL)·(dCL/dα) = CLα·(dCm/dCL)fijos = −CLα·(N0 − Xcg) = −1,283 1/rad** (ecuación de estabilidad de la Fase 2 por la pendiente).
-    - **CDα:** CD = CD0 + K·CL²  →  dCD/dα = 2K·CL·CLα = **0,2247 1/rad**, con el CL de equilibrio (la parásita no depende de α).
+
+    **Rigidez:** es la ecuación de estabilidad de la Fase 2 por la pendiente de sustentación.
+
+    $$
+    C_{m\alpha} = \frac{dC_m}{dC_L}\,\frac{dC_L}{d\alpha} = C_{L\alpha}\left(\frac{dC_m}{dC_L}\right)_{\!fijos} = -C_{L\alpha}\,(N_0 - x_{cg}) = -1{,}283
+    $$
+
+    **Resistencia:** se deriva la polar; la parásita no depende de α.
+
+    $$
+    C_D = C_{D0} + K\,C_L^2 \quad\Longrightarrow\quad C_{D\alpha} = 2K\,C_L\,C_{L\alpha} = 0{,}2247
+    $$
 
     ### D5. De las ecuaciones a la cuártica (Euler)
-    1. Se propone u = u₁·e^(λt/τ), α = α₁·e^(λt/τ), θ = θ₁·e^(λt/τ): derivar pasa a ser multiplicar por λ.
-    2. Queda un sistema **algebraico homogéneo** en u₁, α₁, θ₁.
-    3. Para que haya solución distinta de la trivial (sin perturbación), **el determinante tiene que ser nulo**.
-    4. Al desarrollarlo sale **Aλ⁴ + Bλ³ + Cλ² + Dλ + E = 0** (cuártica de estabilidad).
 
-    ```
-    | λ + CD     ½(CDα − CL)      CL/2        |
-    | CL         λ + ½CLα         −λ          |  = 0
-    | 0          Cmα + Cmα̇·λ      Cmθ̇·λ − hλ² |
-    ```
-    Filas: X (fuerzas sobre la trayectoria), Z (normal) y M (cabeceo). Columnas: u, α, θ.
+    **Paso 1.** Se propone una solución exponencial. Derivar respecto de $t/\tau$ pasa a ser multiplicar por λ:
+
+    $$
+    u = u_1\,e^{\lambda t/\tau},\qquad \alpha = \alpha_1\,e^{\lambda t/\tau},\qquad \theta = \theta_1\,e^{\lambda t/\tau}
+    $$
+
+    **Paso 2.** El sistema queda algebraico y homogéneo en $u_1, \alpha_1, \theta_1$. Para que haya solución distinta de la trivial (sin perturbación), el determinante tiene que ser nulo. Filas: X, Z y M; columnas: u, α y θ.
+
+    $$
+    \begin{vmatrix} \lambda + C_D & \tfrac{1}{2}\left(C_{D\alpha} - C_L\right) & \tfrac{1}{2}C_L \\[4pt] C_L & \lambda + \tfrac{1}{2}C_{L\alpha} & -\lambda \\[4pt] 0 & C_{m\alpha} + C_{m\dot\alpha}\,\lambda & C_{m\dot\theta}\,\lambda - h\,\lambda^2 \end{vmatrix} = 0
+    $$
+
+    **Paso 3.** Al desarrollar el determinante sale la cuártica de estabilidad:
+
+    $$
+    A\lambda^4 + B\lambda^3 + C\lambda^2 + D\lambda + E = 0
+    $$
 
     ### D6. Aproximación del corto período (u = 0)
-    - La velocidad no llega a cambiar: se sacan la ecuación X y la columna de u, y queda el 2×2 de Z y M.
-    - **λ² + [CLα/2 − (Cmθ̇ + Cmα̇)/h]·λ − (Cmα + CLα·Cmθ̇/2)/h = 0**
-    - El coeficiente de λ (= −2σ) **tiene los amortiguamientos**; el término independiente (= ωn²) **tiene la rigidez**: resorte sobre masa, ωn² ≈ −Cmα/h.
-    - Da −2,91 ± 7,86i (igual que la cuártica completa).
+
+    **Paso 1.** La velocidad no llega a cambiar: se sacan la ecuación X y la columna de u.
+
+    $$
+    \begin{vmatrix} \lambda + \tfrac{1}{2}C_{L\alpha} & -\lambda \\[4pt] C_{m\alpha} + C_{m\dot\alpha}\,\lambda & C_{m\dot\theta}\,\lambda - h\,\lambda^2 \end{vmatrix} = 0
+    $$
+
+    **Paso 2.** Se desarrolla el determinante:
+
+    $$
+    \left(\lambda + \tfrac{1}{2}C_{L\alpha}\right)\left(C_{m\dot\theta}\,\lambda - h\,\lambda^2\right) + \lambda\left(C_{m\alpha} + C_{m\dot\alpha}\,\lambda\right) = 0
+    $$
+
+    **Paso 3.** Se divide por $-h\lambda$ (se descarta la raíz nula):
+
+    $$
+    \lambda^2 + \left[\frac{C_{L\alpha}}{2} - \frac{C_{m\dot\theta} + C_{m\dot\alpha}}{h}\right]\lambda - \frac{C_{m\alpha} + \tfrac{1}{2}\,C_{L\alpha}\,C_{m\dot\theta}}{h} = 0
+    $$
+
+    **Paso 4.** Se compara con $\lambda^2 + 2\zeta\omega_n\,\lambda + \omega_n^2 = 0$:
+
+    $$
+    \omega_n^2 = -\,\frac{C_{m\alpha} + \tfrac{1}{2}\,C_{L\alpha}\,C_{m\dot\theta}}{h} \qquad\qquad 2\zeta\omega_n = \frac{C_{L\alpha}}{2} - \frac{C_{m\dot\theta} + C_{m\dot\alpha}}{h}
+    $$
+
+    La rigidez ($C_{m\alpha}$) fija la frecuencia; los amortiguamientos ($C_{m\dot\theta}$, $C_{m\dot\alpha}$) fijan σ. Da $\lambda = -2{,}91 \pm 7{,}86\,i$.
 
     ### D7. Fugoide de Lanchester (α = cte)
-    - Se toman X y Z con α = 0 y sin momentos: **λ² + CD·λ + CL²/2 = 0**.
-    - ξ ≈ CL/√2  →  **T = 2πτ√2/CL = π√2·V/g = 58 s** (solo depende de V; usa τ/CL = V/2g).
-    - **ζ ≈ CD/(√2·CL) = 0,048** (depende de la eficiencia aerodinámica).
 
-    ### D8. De λ a valores físicos (λ = σ ± iξ en t/τ)
-    - **T = 2πτ/ξ**   ·   **t½ = 0,693·τ/|σ|** (ln 0,5 = −0,693)   ·   **ζ = −σ/√(σ² + ξ²)**   ·   **ωn = |λ|/τ**
-    - Corto período: T = 3,52 s, t½ = 1,05 s, ζ = 0,347. Fugoide: T = 61 s, ζ = 0,041.
+    **Paso 1.** Con α constante y sin la ecuación de momentos, quedan X y Z en u y θ:
+
+    $$
+    \begin{vmatrix} \lambda + C_D & \tfrac{1}{2}C_L \\[4pt] C_L & -\lambda \end{vmatrix} = 0 \quad\Longrightarrow\quad \lambda^2 + C_D\,\lambda + \frac{C_L^2}{2} = 0
+    $$
+
+    **Paso 2.** Frecuencia y período:
+
+    $$
+    \xi \approx \frac{C_L}{\sqrt{2}} \qquad\Longrightarrow\qquad T = \frac{2\pi\,\tau}{\xi} = \frac{2\sqrt{2}\,\pi\,\tau}{C_L}
+    $$
+
+    **Paso 3.** Como $\tau / C_L = V/(2g)$, el período depende solo de la velocidad:
+
+    $$
+    \frac{\tau}{C_L} = \frac{m}{\rho S V}\cdot\frac{\rho V^2 S}{2\,m\,g} = \frac{V}{2g} \qquad\Longrightarrow\qquad T = \pi\sqrt{2}\;\frac{V}{g} = 58\ \text{s}
+    $$
+
+    **Paso 4.** Amortiguamiento (depende de la eficiencia aerodinámica):
+
+    $$
+    \zeta = \frac{C_D / 2}{C_L / \sqrt{2}} = \frac{C_D}{\sqrt{2}\,C_L} = 0{,}048
+    $$
+
+    ### D8. De λ a valores físicos
+
+    **Paso 1.** Con $\lambda = \sigma \pm i\,\xi$ (en $t/\tau$), cada modo responde:
+
+    $$
+    x(t) = x_0\;e^{\sigma t/\tau}\cos\!\left(\xi\,\frac{t}{\tau} + \varphi\right)
+    $$
+
+    **Paso 2.** Tiempo a mitad de amplitud ($e^{\sigma t/\tau} = 1/2$):
+
+    $$
+    t_{1/2} = \frac{\tau\,\ln(0{,}5)}{\sigma} = \frac{0{,}693\;\tau}{|\sigma|}
+    $$
+
+    **Paso 3.** Período, amortiguamiento relativo y frecuencia natural:
+
+    $$
+    T = \frac{2\pi\,\tau}{\xi} \qquad\quad \zeta = \frac{-\sigma}{\sqrt{\sigma^2 + \xi^2}} \qquad\quad \omega_n = \frac{|\lambda|}{\tau}
+    $$
+
+    Corto período: $T = 3{,}52$ s, $t_{1/2} = 1{,}05$ s, $\zeta = 0{,}347$. Fugoide: $T = 61$ s, $\zeta = 0{,}041$.
 
     ### D9. Routh y la estática
-    - Estable si **todos los coeficientes > 0** y **R = BCD − AD² − B²E > 0**. R = 0: oscilación neutra (frontera); R < 0: un par complejo con σ > 0.
-    - **E = −(CL²/2h)·Cmα**  →  E > 0 si y solo si Cmα < 0.
-    - En **N0**: Cmα = 0 → E = 0 → una raíz nula. Detrás de N0: raíz real positiva (divergencia). La estática es el límite de la dinámica.
-    - Con el avión: λ⁴ + 5,862λ³ + 70,674λ² + 3,770λ + 14,343 = 0, R ≈ 1055 > 0.
+
+    **Condición de estabilidad** (cuártica con $A = 1$):
+
+    $$
+    A,\ B,\ C,\ D,\ E > 0 \qquad\text{y}\qquad R = B\,C\,D - A\,D^2 - B^2\,E > 0
+    $$
+
+    $R = 0$ es la frontera (oscilación de amplitud constante); $R < 0$ da un par complejo con $\sigma > 0$.
+
+    **El término independiente** (Perkins 10-95):
+
+    $$
+    E = -\,\frac{C_L^2}{2h}\;C_{m\alpha}
+    $$
+
+    Si $C_{m\alpha} < 0$, $E > 0$. En $N_0$, $C_{m\alpha} = 0$ y $E = 0$: una raíz pasa por cero. Detrás de $N_0$ aparece la divergencia. La estática es el límite de la dinámica.
 
     ### D10. Mandos libres con V = cte
-    - u = 0 → se borra **la primera columna**; ΣFx = m·a = 0 → se borra **la primera fila**.
-    - Se pierde el término del peso (CL/2·θ): θ queda solo con sus derivadas y aparece **λ = 0** (indiferente en actitud), que se descarta.
-    - Los modos rápidos difieren menos del 0,2 % del sistema completo (séxtica).
 
-    ### D11. Flotación
-    - Bastón suelto: Ch = Chα·α + Chδ·δ = 0  →  **δflot = −(Chα/Chδ)·α**.
-    - Con Chα y Chδ negativos, al subir α el elevador flota con el borde de fuga hacia arriba.
+    **Paso 1.** Con V constante: $u = 0$ (se borra la columna de u) y $\sum F_x = m\,a_x = 0$ (se borra la fila X).
+
+    **Paso 2.** Sin la ecuación X se pierde el término del peso; θ queda solo con sus derivadas y aparece $\lambda = 0$. Se descarta dividiendo la columna de θ por λ (así lo escribe Perkins, 10-109). Columnas: α, θ y δe.
+
+    $$
+    \begin{vmatrix} \tfrac{1}{2}C_{L\alpha} + \lambda & -1 & 0 \\[4pt] C_{m\alpha} + C_{m\dot\alpha}\,\lambda & C_{m\dot\theta} - h\,\lambda & C_{m\delta} + C_{m\dot\delta}\,\lambda \\[4pt] C_{h\alpha} - h_1\,\lambda & C_{h\dot\theta} + h_1 - (h_2 + l_1)\,\lambda & C_{h\delta} + C_{h\dot\delta}\,\lambda - h_2\,\lambda^2 \end{vmatrix} = 0
+    $$
+
+    **Paso 3.** Sale una cuártica con dos modos: el segundo y el tercero. Los modos rápidos difieren menos del 0,2 % de los del sistema completo (séxtica).
+
+    ### D11. Flotación del elevador
+
+    Con el bastón suelto el momento de charnela es nulo:
+
+    $$
+    C_h = C_{h\alpha}\,\alpha + C_{h\delta}\,\delta = 0 \qquad\Longrightarrow\qquad \delta_{flot} = -\,\frac{C_{h\alpha}}{C_{h\delta}}\;\alpha
+    $$
+
+    Con $C_{h\alpha}$ y $C_{h\delta}$ negativos, al subir α el elevador flota con el borde de fuga hacia arriba.
             """),
             "Procedimientos: cómo se obtiene cada cosa": mo.md(r"""
     **Cómo se obtienen las derivativas**
-    1. Equilibrio previo: crucero (z, V, ρ, W) → CL de equilibrio y CD de la polar de Eiffel.
-    2. μ, τ y h. kyy por masas puntuales respecto del CG: kyy² = Σmᵢdᵢ²/Σmᵢ.
-    3. Cmα con N0 (Fase 2). Cmα̇ y Cmθ̇ con la cola (VH, lt, ηt, dε/dα).
-    4. Mandos libres: Cmδ (Fase 3), Cmδ̇ y Chδ̇ (curvas A, B, C, D del TR 709), Chα = Chαt·(1 − dε/dα), Chδ, Chθ̇ = Chαt·lt/(μc), h1, h2, l1 (me, Xe, ke).
+
+    1. Equilibrio previo en crucero (z, V, ρ, W): $C_L$ de equilibrio y $C_D$ de la polar de Eiffel.
+    2. Se calculan μ, τ y h. El radio de giro sale por masas puntuales respecto del CG:
+
+    $$
+    k_{yy}^2 = \frac{\sum m_i\left(x_i^2 + z_i^2\right)}{\sum m_i}
+    $$
+
+    3. $C_{m\alpha}$ con $N_0$ (Fase 2); $C_{m\dot\alpha}$ y $C_{m\dot\theta}$ con la cola ($V_H$, $l_t$, $\eta_t$, $d\varepsilon/d\alpha$).
+    4. Mandos libres: $C_{m\delta}$ (Fase 3); $C_{m\dot\delta}$ y $C_{h\dot\delta}$ con las curvas A, B, C, D del NACA TR 709; $C_{h\alpha} = C_{h\alpha_t}(1 - d\varepsilon/d\alpha)$; $C_{h\delta}$; $C_{h\dot\theta} = C_{h\alpha_t}\,l_t/(\mu c)$; $h_1$, $h_2$, $l_1$ con $m_e$, $X_e$, $k_e$.
 
     **Cómo se obtienen las raíces y los modos**
-    1. Matriz 3×3 (fijos) o 4×4 (libres).
-    2. Determinante = 0 → cuártica (o séxtica).
-    3. Raíces.
-    4. Identificar los modos por |ξ|: fugoide cerca del origen, corto lejos, tercero muy lejos.
-    5. T, t½ y ζ con τ, y comparar con los límites de la cátedra.
+
+    1. Se arma la matriz (3×3 a mandos fijos, 4×4 a mandos libres).
+    2. Determinante igual a cero: cuártica (o séxtica).
+    3. Se calculan las raíces.
+    4. Se identifican los modos por $|\xi|$: fugoide cerca del origen, corto lejos, tercero muy lejos.
+    5. Se calculan T, $t_{1/2}$ y ζ con τ, y se comparan con los límites de la cátedra.
 
     **Cómo se obtienen las respuestas temporales**
-    1. Condiciones iniciales de la ráfaga: Δα₀ = arctan(20/128) = 8,88°, θ₀ = 0, u₀ = 0.
-    2. Superponer los términos e^(λt/τ).
-    3. α con el corto período, V con el fugoide, θ con los dos.
+
+    1. Condiciones iniciales de la ráfaga, con $\theta_0 = 0$ y $u_0 = 0$:
+
+    $$
+    \Delta\alpha_0 = \arctan\frac{w_g}{V} = \arctan\frac{20}{128} = 8{,}88^\circ
+    $$
+
+    2. Se superponen los términos $e^{\lambda t/\tau}$ de cada raíz.
+    3. α se grafica con el corto período, V con el fugoide y θ con los dos.
 
     **Cómo se obtiene la nueva limitación del Xcg**
-    1. Barrer el Xcg con todo lo demás fijo (cambia sobre todo Cmα, y algo lt).
-    2. Graficar σ y T de cada modo en función del Xcg (curva de raíces).
-    3. Buscar dónde un modo sale de los límites dentro del rango de CG: el corto período pasa T = 5 s en **55,8 %** → nuevo límite trasero.
-    4. Verificar que la divergencia cae en N0 (71,5 %) y en N0' (68,8 %).
+
+    1. Se barre el Xcg con todo lo demás fijo (cambia sobre todo $C_{m\alpha}$, y algo $l_t$).
+    2. Se grafican σ y T de cada modo en función del Xcg (curva de raíces).
+    3. Se busca dónde un modo sale de los límites dentro del rango de CG: el corto período pasa $T = 5$ s en **55,8 %**, que es el nuevo límite trasero.
+    4. Se verifica que la divergencia cae en $N_0$ (71,5 %) y en $N_0'$ (68,8 %).
             """),
             "Números del informe": mo.md(r"""
     | | |
